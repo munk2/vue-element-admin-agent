@@ -23,6 +23,8 @@ WORKDIR /app
 
 COPY package*.json ./
 
+RUN git config --global url."https://github.com/".insteadOf git://github.com/
+
 RUN {install_command}
 
 COPY . .
@@ -40,6 +42,8 @@ _YARN_TEMPLATE = """FROM {node_image}
 WORKDIR /app
 
 COPY package.json yarn.lock ./
+
+RUN git config --global url."https://github.com/".insteadOf git://github.com/
 
 RUN {install_command}
 

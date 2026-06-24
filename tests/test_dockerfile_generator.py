@@ -10,6 +10,12 @@ from modules.dockerfile_generator import DockerfileGenerator
 from modules.readme_analyzer import ProjectInfo
 
 
+GIT_PROTOCOL_REWRITE = (
+    'RUN git config --global url."https://github.com/".insteadOf '
+    "git://github.com/"
+)
+
+
 def test_generates_default_npm_dockerfile() -> None:
     """Default project information should produce the required npm image."""
     dockerfile = DockerfileGenerator().generate(ProjectInfo())
@@ -17,7 +23,11 @@ def test_generates_default_npm_dockerfile() -> None:
     assert "FROM node:14-buster" in dockerfile
     assert "WORKDIR /app" in dockerfile
     assert "COPY package*.json ./" in dockerfile
+    assert GIT_PROTOCOL_REWRITE in dockerfile
     assert "RUN npm install --legacy-peer-deps" in dockerfile
+    assert dockerfile.index(GIT_PROTOCOL_REWRITE) < dockerfile.index(
+        "RUN npm install --legacy-peer-deps"
+    )
     assert "COPY . ." in dockerfile
     assert "EXPOSE 9528" in dockerfile
     assert "ENV HOST=0.0.0.0" in dockerfile
@@ -37,7 +47,11 @@ def test_generates_yarn_dockerfile() -> None:
 
     assert "FROM node:14-buster" in dockerfile
     assert "COPY package.json yarn.lock ./" in dockerfile
+    assert GIT_PROTOCOL_REWRITE in dockerfile
     assert "RUN yarn install --frozen-lockfile" in dockerfile
+    assert dockerfile.index(GIT_PROTOCOL_REWRITE) < dockerfile.index(
+        "RUN yarn install --frozen-lockfile"
+    )
     assert "EXPOSE 9528" in dockerfile
     assert "ENV HOST=0.0.0.0" in dockerfile
     assert "ENV PORT=9528" in dockerfile
