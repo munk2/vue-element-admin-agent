@@ -1,4 +1,4 @@
-"""Normalize failures and logs produced by workflow stages."""
+"""Normalize command results produced by workflow stages."""
 
 from __future__ import annotations
 
@@ -8,24 +8,32 @@ from modules.command_runner import CommandResult
 
 
 @dataclass(frozen=True)
-class ErrorInfo:
-    """Describe a failure in a workflow stage."""
+class ErrorRecord:
+    """Store a normalized command result for one workflow stage."""
 
     stage: str
-    error_type: str
-    summary: str
-    result: CommandResult
+    command: list[str] | str
+    exit_code: int
+    stdout: str
+    stderr: str
+    timed_out: bool
+    success: bool
+
+
+ErrorInfo = ErrorRecord
 
 
 class ErrorCollector:
-    """Convert unsuccessful command results into structured errors."""
+    """Convert command results into uniform stage records."""
 
-    def collect(
-        self,
-        stage: str,
-        result: CommandResult,
-        *,
-        error_type: str = "UnknownError",
-    ) -> ErrorInfo:
-        """Create a structured error record for a failed stage."""
-        raise NotImplementedError
+    def collect(self, stage: str, result: CommandResult) -> ErrorRecord:
+        """Preserve all relevant command fields in a normalized record."""
+        return ErrorRecord(
+            stage=stage,
+            command=result.command,
+            exit_code=result.exit_code,
+            stdout=result.stdout,
+            stderr=result.stderr,
+            timed_out=result.timed_out,
+            success=result.success,
+        )
