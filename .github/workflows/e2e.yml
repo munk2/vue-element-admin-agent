@@ -1,0 +1,64 @@
+name: End-to-End Acceptance
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Check environment
+        run: |
+          python --version
+          docker --version
+          docker ps
+
+      - name: Install pytest
+        run: python -m pip install pytest
+
+      - name: Run unit tests
+        run: python -m pytest --basetemp .pytest_tmp
+
+      - name: Run end-to-end acceptance
+        run: |
+          python main.py \
+            --readme .agent_workspace/vue-element-admin/README.md \
+            --repo-url https://github.com/PanJiaChen/vue-element-admin.git \
+            --workspace .agent_workspace
+
+      - name: Verify end-to-end result
+        run: |
+          docker ps
+          docker images
+          curl -I http://localhost:9528/
+          docker exec my-vue-container npx jest tests/unit/utils/validate.spec.js
+
+      - name: Upload workflow report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: workflow-report
+          path: |
+            reports/workflow_report.md
+            .agent_workspace/reports/workflow_report.md
+          if-no-files-found: warn
+          include-hidden-files: true
