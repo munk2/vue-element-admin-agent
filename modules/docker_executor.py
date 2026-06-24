@@ -2,16 +2,23 @@
 
 from __future__ import annotations
 
-from modules.command_runner import CommandResult
+from os import PathLike
+
+from modules.command_runner import CommandResult, CommandRunner
 
 
 class DockerExecutor:
-    """Build and inspect Docker images through an injected command runner."""
+    """Build Docker images through an injectable command runner."""
 
-    def build(self, repo_path: str, image_name: str) -> CommandResult:
-        """Build a Docker image from the supplied repository context."""
-        raise NotImplementedError
+    def __init__(self, command_runner: CommandRunner | None = None) -> None:
+        """Initialize with an injectable command runner."""
+        self.command_runner = command_runner or CommandRunner()
 
-    def image_exists(self, image_name: str) -> CommandResult:
-        """Check whether a named Docker image exists."""
-        raise NotImplementedError
+    def build(
+        self,
+        image_name: str,
+        workdir: str | PathLike[str],
+    ) -> CommandResult:
+        """Build an image using workdir as the Docker build context."""
+        command = ["docker", "build", "-t", image_name, "."]
+        return self.command_runner.run(command, cwd=workdir)

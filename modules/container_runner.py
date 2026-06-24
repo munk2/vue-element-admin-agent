@@ -2,15 +2,19 @@
 
 from __future__ import annotations
 
-from modules.command_runner import CommandResult
+from modules.command_runner import CommandResult, CommandRunner
 
 
 class ContainerRunner:
-    """Start, remove, inspect, and read logs from a Docker container."""
+    """Run and inspect Docker containers through an injected runner."""
 
-    def remove(self, container_name: str) -> CommandResult:
-        """Remove an existing container if present."""
-        raise NotImplementedError
+    def __init__(self, command_runner: CommandRunner | None = None) -> None:
+        """Initialize with an injectable command runner."""
+        self.command_runner = command_runner or CommandRunner()
+
+    def remove_existing(self, container_name: str) -> CommandResult:
+        """Force-remove an existing named container."""
+        return self.command_runner.run(["docker", "rm", "-f", container_name])
 
     def run(
         self,
@@ -20,12 +24,30 @@ class ContainerRunner:
         container_port: int,
     ) -> CommandResult:
         """Start a detached container with the requested port mapping."""
-        raise NotImplementedError
+        command = [
+            "docker",
+            "run",
+            "-d",
+            "-p",
+            f"{host_port}:{container_port}",
+            "--name",
+            container_name,
+            image_name,
+        ]
+        return self.command_runner.run(command)
 
-    def status(self, container_name: str) -> CommandResult:
-        """Return the current container status."""
-        raise NotImplementedError
+    def ps(self, container_name: str) -> CommandResult:
+        """List a named container when it is currently running."""
+        command = [
+            "docker",
+            "ps",
+            "--filter",
+            f"name={container_name}",
+            "--filter",
+            "status=running",
+        ]
+        return self.command_runner.run(command)
 
     def logs(self, container_name: str) -> CommandResult:
-        """Return captured container logs."""
-        raise NotImplementedError
+        """Return captured logs for the named container."""
+        return self.command_runner.run(["docker", "logs", container_name])
