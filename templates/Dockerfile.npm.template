@@ -1,16 +1,16 @@
-# Initial npm Dockerfile template.
-# TODO: Render values exclusively from README analysis results.
 FROM {{ node_image }}
 
 WORKDIR /app
 
 COPY package*.json ./
+
 RUN {{ install_command }}
 
 COPY . .
 
+EXPOSE {{ port }}
+
 ENV HOST={{ host }}
 ENV PORT={{ port }}
-EXPOSE {{ port }}
 
 CMD {{ start_command_json }}
